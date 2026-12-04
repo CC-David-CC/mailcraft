@@ -66,8 +66,11 @@ pub fn start() {
                     // it has got.
                     let (tx, rx) = std::sync::mpsc::channel();
                     let (ctx, wake, first_prefs, build_inbox) = (cc.egui_ctx.clone(), cc.egui_ctx.clone(), prefs.clone(), inbox.clone());
+                    let drafts = crate::draft_host::DraftHost::read();
+                    let workspace_help = drafts.is_some();
                     let build: mailcraft_ui_egui::opening::Build = Box::new(move |arrival| {
                         let mut services = services(build_inbox, ctx.clone());
+                        services.workspace_help = workspace_help;
                         crate::jmap::install(&mut services, &ctx, hook.clone());
                         let mut session = Session::new(arrival.mailbox);
                         // The browser trusts no certification authority for mail (#30): handed in as
@@ -94,7 +97,7 @@ pub fn start() {
                     let locale = web_sys::window().and_then(|w| w.navigator().language());
                     let app = MailApp::opening(opening, first_prefs, locale);
                     let saved_ui = serde_json::to_string(&app.prefs()).unwrap_or_default();
-                    Ok(Box::new(WebShell { app, inbox, saved_ui, checked: 0.0 }))
+                    Ok(Box::new(WebShell { app, inbox, saved_ui, checked: 0.0, drafts }))
                 }),
             )
             .await;
@@ -165,6 +168,7 @@ struct WebShell {
     /// The interface settings as last stored.
     saved_ui: String,
     checked: f64,
+    drafts: Option<crate::draft_host::DraftHost>,
 }
 
 impl eframe::App for WebShell {
@@ -185,6 +189,9 @@ impl eframe::App for WebShell {
             });
         }
         self.app.logic(ctx);
+        if let Some(drafts) = &mut self.drafts {
+            drafts.poll(&mut self.app);
+        }
         open_links(ctx);
         // Interface settings: stored when they change, checked every couple of seconds.
         let now = mailcraft_ui_egui::now_ms();
@@ -210,6 +217,9 @@ impl eframe::App for WebShell {
 
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.app.ui(ui);
+        if let Some(drafts) = &mut self.drafts {
+            drafts.poll(&mut self.app);
+        }
         open_links(ui.ctx());
     }
 }

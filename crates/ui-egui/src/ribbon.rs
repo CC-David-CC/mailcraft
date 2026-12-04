@@ -426,6 +426,17 @@ pub(crate) fn describe_tab(app: &MailApp, name: &str) -> Tab {
         "Send / Receive" => (send_receive(app), "Send / Receive"),
         "Folder" => (folder(app), "Folder"),
         "View" => (view(app), "View"),
+        "Help" if app.services.workspace_help => (
+            Tab::of(vec![g(
+                "Help",
+                vec![
+                    Item::big("search", "Search\nCommands", "ui.dialog", json!({"name":"commands"})).key("help.commands").at(0, 1),
+                    Item::big("about", "About\nMailCraft", "ui.dialog", json!({"name":"about"})).key("help.about").at(0, 2),
+                    Item::big("copy", "Copy\nDiagnostics", "ui.copyDiagnostics", no()).at(0, 3),
+                ],
+            )]),
+            "Help",
+        ),
         "Help" => (help(), "Help"),
         _ => match app.session.view.module {
             Module::Mail => (home_mail(app), "Home mail"),

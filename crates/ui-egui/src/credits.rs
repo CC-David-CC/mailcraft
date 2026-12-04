@@ -256,7 +256,11 @@ impl Default for View {
 }
 
 /// A name that leads to the contributor's GitHub profile, with everything known in its tooltip.
-fn name_link(ui: &mut egui::Ui, c: &Contributor, names: NameMode) {
+fn name_link(ui: &mut egui::Ui, c: &Contributor, names: NameMode, external_links: bool) {
+    if !external_links {
+        ui.label(c.name(names)).on_hover_text(c.summary());
+        return;
+    }
     let url = c.url();
     if ui.link(c.name(names)).on_hover_text(format!("{}\n{url}", c.summary())).clicked() {
         ui.ctx().open_url(egui::OpenUrl::new_tab(url));
@@ -264,7 +268,7 @@ fn name_link(ui: &mut egui::Ui, c: &Contributor, names: NameMode) {
 }
 
 /// About ▸ Contributors: a name toggle, a sort, and the list as a grab bag or a table.
-pub fn contributors_ui(ui: &mut egui::Ui, t: &Tokens) {
+pub fn contributors_ui(ui: &mut egui::Ui, t: &Tokens, external_links: bool) {
     let id = egui::Id::unique("credits_view");
     let mut v = ui.data_mut(|d| d.get_temp::<View>(id)).unwrap_or_default();
     ui.horizontal_wrapped(|ui| {
@@ -303,14 +307,14 @@ pub fn contributors_ui(ui: &mut egui::Ui, t: &Tokens) {
         if list.is_empty() {
             ui.label(RichText::new(tl!("No contributor credits were built into this copy.")).color(t.text_dim));
         } else if v.table {
-            table(ui, &list, &mut v, t);
+            table(ui, &list, &mut v, t, external_links);
         } else {
             ui.horizontal_wrapped(|ui| {
                 for (i, c) in list.iter().enumerate() {
                     if i > 0 {
                         ui.label(RichText::new("·").color(t.text_dim));
                     }
-                    name_link(ui, c, v.names);
+                    name_link(ui, c, v.names, external_links);
                 }
             });
         }
@@ -321,7 +325,7 @@ pub fn contributors_ui(ui: &mut egui::Ui, t: &Tokens) {
 
 /// About ▸ Testers: a thank-you, and the testers' names flowing as text in the order they are
 /// built in (the earliest tester first). Nothing to sort and no numbers.
-pub fn testers_ui(ui: &mut egui::Ui, t: &Tokens) {
+pub fn testers_ui(ui: &mut egui::Ui, t: &Tokens, external_links: bool) {
     ui.label(
         RichText::new(tl!("MailCraft is tested on real mail, by people who use it every day and tell us what goes wrong. Thank you.")).color(t.text),
     );
@@ -330,7 +334,7 @@ pub fn testers_ui(ui: &mut egui::Ui, t: &Tokens) {
         ui.horizontal_wrapped(|ui| {
             if TESTERS.is_empty() {
                 ui.label(RichText::new(tl!("No testers credited yet.")).color(t.text_dim));
-                if ui.link(tl!("Want to be one? Sign up in #11")).on_hover_text(TESTERS_SIGN_UP).clicked() {
+                if external_links && ui.link(tl!("Want to be one? Sign up in #11")).on_hover_text(TESTERS_SIGN_UP).clicked() {
                     ui.ctx().open_url(egui::OpenUrl::new_tab(TESTERS_SIGN_UP));
                 }
                 return;
@@ -338,6 +342,10 @@ pub fn testers_ui(ui: &mut egui::Ui, t: &Tokens) {
             for (i, tester) in TESTERS.iter().enumerate() {
                 if i > 0 {
                     ui.label(RichText::new("·").color(t.text_dim));
+                }
+                if !external_links {
+                    ui.label(tester.name());
+                    continue;
                 }
                 let url = tester.url();
                 let who = if tester.since.is_empty() {
@@ -354,7 +362,7 @@ pub fn testers_ui(ui: &mut egui::Ui, t: &Tokens) {
     ui.label(RichText::new(tl!("Testers are credited when they say so; see docs/contributors.md.")).small().color(t.text_dim));
 }
 
-fn table(ui: &mut egui::Ui, list: &[&Contributor], v: &mut View, t: &Tokens) {
+fn table(ui: &mut egui::Ui, list: &[&Contributor], v: &mut View, t: &Tokens, external_links: bool) {
     egui::Grid::new("credits_table").striped(true).num_columns(SortKey::ALL.len()).show(ui, |ui| {
         for k in SortKey::ALL {
             let arrow = if v.key == k { if v.ascending { " ▲" } else { " ▼" } } else { "" };
@@ -370,7 +378,7 @@ fn table(ui: &mut egui::Ui, list: &[&Contributor], v: &mut View, t: &Tokens) {
         }
         ui.end_row();
         for c in list {
-            name_link(ui, c, v.names);
+            name_link(ui, c, v.names, external_links);
             for cell in [
                 group(c.prs),
                 group(c.commits),

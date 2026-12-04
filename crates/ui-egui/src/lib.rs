@@ -338,6 +338,8 @@ pub use unconfirmed::ConfirmedMailbox;
 /// Platform services injected by the host (file dialogs, downloads, servers, storage).
 #[derive(Default)]
 pub struct Services {
+    /// The account desktop supplies local diagnostics and owns application updates.
+    pub workspace_help: bool,
     /// Local system dictionaries for the message composer, when the host provides them.
     pub spelling: Option<spelling::Host>,
     /// The Windows host reads the local Recent Items folder on a worker, only when asked by the owner.
@@ -2330,6 +2332,9 @@ impl MailApp {
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
         if self.opening.is_some() {
             return Err(opening::STILL_OPENING.into());
+        }
+        if self.services.workspace_help && send_receive::project_help(id) {
+            return self.run("ui.dialog", json!({"name": "commands"}));
         }
         // Another window's mailbox is refused before anything is asked or read (#517).
         if let Some(e) = opening::claim_refused(self, id, &params) {

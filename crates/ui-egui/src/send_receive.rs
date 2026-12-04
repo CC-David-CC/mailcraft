@@ -52,6 +52,10 @@ pub(crate) fn after(app: &mut MailApp, id: &str, r: &Result<Value, String>) {
     }
 }
 
+pub(crate) fn project_help(id: &str) -> bool {
+    matches!(id, "help.help" | "help.training" | "help.support" | "help.whatsNew" | "help.feedback" | "ui.reportProblem")
+}
+
 /// After the owner ran `id` in the window: Help's pages open in the system's browser (through
 /// the host's one way of opening pages), and Feedback opens Report a Problem.
 pub(crate) fn after_owner(app: &mut MailApp, id: &str, r: &Result<Value, String>) {

@@ -1108,7 +1108,11 @@ pub(crate) const CONTRIBUTORS_LINK: &str = "https://github.com/UCS-Care-Group/ma
 
 /// The line of About that credits the people who made the program: a link to the project's
 /// contributors, shown as where it leads, in one piece.
-pub(crate) fn contributors(ui: &mut Ui) {
+pub(crate) fn contributors(ui: &mut Ui, external_links: bool) {
+    if !external_links {
+        ui.label(tl!("MailCraft contributors"));
+        return;
+    }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing.x = 6.0;
         ui.label(tl!("Made by its contributors:"));
@@ -1132,7 +1136,7 @@ fn about(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
         crate::updates::about(app, ui, t);
     }
     section(ui, tl!("Contributors"), t);
-    contributors(ui);
+    contributors(ui, !app.services.workspace_help);
     if ui.button(tl!("Show Contributors")).clicked() {
         app.ui.backstage = false;
         let _ = app.run("ui.dialog", json!({"name": "contributors"}));

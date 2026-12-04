@@ -2154,6 +2154,7 @@ pub(crate) fn all_commands(app: &MailApp) -> Vec<(String, String, String, String
         .registry
         .all()
         .iter()
+        .filter(|c| !app.services.workspace_help || !crate::send_receive::project_help(c.id))
         // Commands only scripts use stay out of the list people search.
         .filter(|c| {
             !matches!(
@@ -3012,9 +3013,9 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                 ui.separator();
                 if *tab != AboutTab::About {
                     if *tab == AboutTab::Testers {
-                        crate::credits::testers_ui(ui, &t);
+                        crate::credits::testers_ui(ui, &t, !app.services.workspace_help);
                     } else {
-                        crate::credits::contributors_ui(ui, &t);
+                        crate::credits::contributors_ui(ui, &t, !app.services.workspace_help);
                     }
                     ui.add_space(4.0);
                     button_row(ui, |ui| {
@@ -3029,7 +3030,7 @@ pub fn show(app: &mut MailApp, ctx: &egui::Context) {
                     egui::RichText::new(crate::i18n::fmt(tl!("Version {version}"), &[("version", env!("CARGO_PKG_VERSION"))])).color(t.text_dim),
                 );
                 ui.label(tl!("Mail, calendar, people and tasks, written from scratch in Rust."));
-                crate::backstage::contributors(ui);
+                crate::backstage::contributors(ui, !app.services.workspace_help);
                 ui.label(tl!("Open source under the MIT License or the Apache License 2.0, at your option. The interface fonts are Inter, Source Sans 3 and JetBrains Mono (SIL Open Font License). Every icon is drawn in code."));
                 let parity = mailcraft_engine::catalog::parity(&app.session.registry);
                 ui.label(

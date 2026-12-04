@@ -24,11 +24,15 @@ mod page;
 mod page_tests;
 
 #[cfg(target_arch = "wasm32")]
+mod draft_host;
+#[cfg(target_arch = "wasm32")]
 mod fetch;
 #[cfg(target_arch = "wasm32")]
 mod jmap;
 #[cfg(target_arch = "wasm32")]
 mod web;
+#[cfg(any(target_arch = "wasm32", test))]
+mod workspace_drafts;
 
 #[cfg(target_arch = "wasm32")]
 fn main() {

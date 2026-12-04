@@ -379,7 +379,9 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
                     ui.add_space(8.0);
                     diagnostics_pill(ui, app, avatar_h.min(PILL));
                     ui.add_space(4.0);
-                    report_pill(ui, app, avatar_h.min(PILL));
+                    if !app.services.workspace_help {
+                        report_pill(ui, app, avatar_h.min(PILL));
+                    }
                     right_start = ui.min_rect().min.x;
                 });
             });
